@@ -1,0 +1,607 @@
+{
+  "info": {
+    "name": "AA01 - Sistema Distribuido de Autenticación y Seguridad (4BM)",
+    "_postman_id": "aa01-seguridad-distribuida-tipan-angel",
+    "description": "Colección de pruebas para los 16 casos de la Sección 9 (Auth.Api, Usuarios.Api, Notificaciones.Api). No incluye secretos reales; complete admin_correo, admin_password, reset_token y google_id_token en el entorno antes de ejecutar los casos manuales correspondientes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Caso 01 - Registro de usuario exitoso",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Registro exitoso 201', function () { pm.response.to.have.status(201); });",
+              "const json = pm.response.json();",
+              "if (json.usuarioId) { pm.environment.set('cliente_usuario_id', json.usuarioId); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombreCompleto\": \"Angel Tipan Cliente\",\n  \"correo\": \"{{cliente_correo}}\",\n  \"contrasena\": \"{{cliente_password}}\",\n  \"confirmarContrasena\": \"{{cliente_password}}\",\n  \"telefono\": \"0991234567\",\n  \"direccion\": \"Quito, Ecuador\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/registro"
+      }
+    },
+    {
+      "name": "Caso 02a - Login exitoso (Cliente)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Login exitoso 200', function () { pm.response.to.have.status(200); });",
+              "const json = pm.response.json();",
+              "pm.test('Incluye JWT', function () { pm.expect(json.token).to.be.a('string').and.not.empty; });",
+              "pm.environment.set('jwt_cliente', json.token);",
+              "if (json.usuario && json.usuario.id) { pm.environment.set('cliente_usuario_id', json.usuario.id); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{cliente_correo}}\",\n  \"contrasena\": \"{{cliente_password}}\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/login"
+      }
+    },
+    {
+      "name": "Caso 02b - Consultar perfil propio con JWT",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Perfil obtenido 200', function () { pm.response.to.have.status(200); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{jwt_cliente}}" }],
+        "url": "{{usuarios_url}}/api/usuarios/mi-perfil"
+      }
+    },
+    {
+      "name": "Caso 02c - Actualizar perfil propio",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Perfil actualizado 200', function () { pm.response.to.have.status(200); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{jwt_cliente}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombreCompleto\": \"Angel Tipan Actualizado\",\n  \"telefono\": \"0987654321\",\n  \"direccion\": \"Av. Maldonado\"\n}"
+        },
+        "url": "{{usuarios_url}}/api/usuarios/mi-perfil"
+      }
+    },
+    {
+      "name": "Caso 03 - Intentos fallidos de login (Lockout tras 3 fallos)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Rechaza credencial errónea (401 o 423 si ya bloqueada)', function () {",
+              "  pm.expect([401, 423]).to.include(pm.response.code);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{cliente_correo}}\",\n  \"contrasena\": \"Incorrecta999!\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/login"
+      }
+    },
+    {
+      "name": "Caso 04a - Acceso sin token (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Rechaza sin JWT con 401', function () { pm.response.to.have.status(401); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{usuarios_url}}/api/usuarios/mi-perfil"
+      }
+    },
+    {
+      "name": "Caso 04b - Acceso con token inválido (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Rechaza JWT inválido con 401', function () { pm.response.to.have.status(401); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer token.invalido.firma" }],
+        "url": "{{usuarios_url}}/api/usuarios/mi-perfil"
+      }
+    },
+    {
+      "name": "Caso 04c - Cliente intenta listar todos los usuarios en AdminController (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Rol Cliente recibe 403 Forbidden', function () { pm.response.to.have.status(403); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{jwt_cliente}}" }],
+        "url": "{{auth_url}}/api/admin/usuarios"
+      }
+    },
+    {
+      "name": "Caso 04d - Cliente intenta ver perfil de otro usuario (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Acceso a perfil ajeno recibe 403', function () { pm.response.to.have.status(403); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{jwt_cliente}}" }],
+        "url": "{{usuarios_url}}/api/usuarios/{{otro_usuario_id}}"
+      }
+    },
+    {
+      "name": "Caso 05a - Login Administrador",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Login admin exitoso 200', function () { pm.response.to.have.status(200); });",
+              "const json = pm.response.json();",
+              "pm.environment.set('jwt_admin', json.token);",
+              "if (json.usuario && json.usuario.id) { pm.environment.set('admin_usuario_id', json.usuario.id); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{admin_correo}}\",\n  \"contrasena\": \"{{admin_password}}\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/login"
+      }
+    },
+    {
+      "name": "Caso 05b - Admin deshabilita al cliente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Usuario deshabilitado 200', function () { pm.response.to.have.status(200); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{jwt_admin}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"habilitado\": false\n}"
+        },
+        "url": "{{auth_url}}/api/admin/usuarios/{{cliente_usuario_id}}/estado"
+      }
+    },
+    {
+      "name": "Caso 05c - Login del usuario deshabilitado es rechazado (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Login rechazado para cuenta deshabilitada (403)', function () { pm.response.to.have.status(403); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{cliente_correo}}\",\n  \"contrasena\": \"{{cliente_password}}\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/login"
+      }
+    },
+    {
+      "name": "Caso 06a - Admin intenta degradar al último administrador activo (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Protección último administrador devuelve 409 Conflict', function () { pm.response.to.have.status(409); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{jwt_admin}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"rol\": \"Cliente\"\n}"
+        },
+        "url": "{{auth_url}}/api/admin/usuarios/{{admin_usuario_id}}/rol"
+      }
+    },
+    {
+      "name": "Caso 06b - Admin intenta deshabilitar al último administrador activo (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Protección último administrador devuelve 409 Conflict', function () { pm.response.to.have.status(409); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{jwt_admin}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"habilitado\": false\n}"
+        },
+        "url": "{{auth_url}}/api/admin/usuarios/{{admin_usuario_id}}/estado"
+      }
+    },
+    {
+      "name": "Caso 07 - Login con Google exitoso (ID Token real o navegador /api/auth/google-login)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"idToken\": \"{{google_id_token}}\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/google-token",
+        "description": "Para probar desde navegador OIDC completo abra {{auth_url}}/index.html y pulse 'Ingresar con Google'. Para este endpoint envíe un Google ID Token real en {{google_id_token}}."
+      }
+    },
+    {
+      "name": "Caso 08 - Token de Google inválido rechazado (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Google ID Token inválido rechazado con 401', function () { pm.response.to.have.status(401); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"idToken\": \"eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.token_invalido.firma_falsa\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/google-token"
+      }
+    },
+    {
+      "name": "Caso 09 - Solicitud de recuperación de contraseña (Olvidé mi contraseña)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Respuesta genérica 200 sin filtrar token', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.text()).to.not.include('token=');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{cliente_correo}}\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/olvide-contrasena"
+      }
+    },
+    {
+      "name": "Caso 10a - Restablecimiento válido con token temporal recibido por correo",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Restablecimiento exitoso 200', function () { pm.response.to.have.status(200); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{cliente_correo}}\",\n  \"token\": \"{{reset_token}}\",\n  \"nuevaContrasena\": \"{{cliente_password_nueva}}\",\n  \"confirmarContrasena\": \"{{cliente_password_nueva}}\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/restablecer-contrasena"
+      }
+    },
+    {
+      "name": "Caso 10b - Reutilización del mismo token debe rechazarse (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Token ya consumido rechazado con 400', function () { pm.response.to.have.status(400); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{cliente_correo}}\",\n  \"token\": \"{{reset_token}}\",\n  \"nuevaContrasena\": \"{{cliente_password_nueva}}\",\n  \"confirmarContrasena\": \"{{cliente_password_nueva}}\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/restablecer-contrasena"
+      }
+    },
+    {
+      "name": "Caso 11 - Token de recuperación inválido o alterado rechazado (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Token alterado rechazado con 400', function () { pm.response.to.have.status(400); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{cliente_correo}}\",\n  \"token\": \"TOKEN_ALTERADO_INVALIDO_12345\",\n  \"nuevaContrasena\": \"OtraClaveSegura123!\",\n  \"confirmarContrasena\": \"OtraClaveSegura123!\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/restablecer-contrasena"
+      }
+    },
+    {
+      "name": "Caso 12 - Fallo de Usuarios.Api durante registro (ejecutar con Usuarios.Api apagada -> 503)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Compensación ejecutada y servicio no disponible 503', function () {",
+              "  pm.expect([408, 503]).to.include(pm.response.code);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombreCompleto\": \"Usuario Sin Perfil\",\n  \"correo\": \"compensacion.prueba@seguridad.local\",\n  \"contrasena\": \"ClaveSegura123!\",\n  \"confirmarContrasena\": \"ClaveSegura123!\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/registro",
+        "description": "Detenga temporalmente Usuarios.Api antes de enviar esta petición para verificar el rollback compensatorio en AuthDB."
+      }
+    },
+    {
+      "name": "Caso 13 - Fallo de Notificaciones.Api en recuperación sin exponer token (apagar Notificaciones.Api -> 503)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Error controlado sin filtrar token ni enlace', function () {",
+              "  pm.expect([408, 503]).to.include(pm.response.code);",
+              "  pm.expect(pm.response.text()).to.not.include('restablecer.html');",
+              "  pm.expect(pm.response.text()).to.not.include('token');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{cliente_correo}}\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/olvide-contrasena",
+        "description": "Detenga temporalmente Notificaciones.Api antes de enviar esta petición para verificar que no se filtra el enlace ni token de recuperación."
+      }
+    },
+    {
+      "name": "Caso 14 - Timeout de HttpClient en comunicación interna (408)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{cliente_correo}}\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/olvide-contrasena",
+        "description": "Para simular timeout real de HttpClient (TaskCanceledException -> 408 Request Timeout), apunte Servicios:NotificacionesApi a un listener lento y configure Servicios:TimeoutSegundos=1 al iniciar Auth.Api."
+      }
+    },
+    {
+      "name": "Caso 15a - Llamada a Notificaciones.Api sin X-Service-Key (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Rechaza llamada interna sin clave de servicio con 401', function () { pm.response.to.have.status(401); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"destinatario\": \"prueba@seguridad.local\",\n  \"nombreCompleto\": \"Intruso\"\n}"
+        },
+        "url": "{{notificaciones_url}}/api/notificaciones/bienvenida"
+      }
+    },
+    {
+      "name": "Caso 15b - Llamada a Notificaciones.Api con X-Service-Key inválida (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Rechaza X-Service-Key inválida con 401', function () { pm.response.to.have.status(401); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-Service-Key", "value": "clave-falsa-no-autorizada" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"destinatario\": \"prueba@seguridad.local\",\n  \"nombreCompleto\": \"Intruso\"\n}"
+        },
+        "url": "{{notificaciones_url}}/api/notificaciones/bienvenida"
+      }
+    },
+    {
+      "name": "Caso 16 - Cambio de contraseña con contraseña actual incorrecta rechazado (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Rechaza contraseña actual incorrecta con 400', function () { pm.response.to.have.status(400); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{jwt_cliente}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"contrasenaActual\": \"ClaveIncorrecta999!\",\n  \"nuevaContrasena\": \"{{cliente_password_nueva}}\",\n  \"confirmarNuevaContrasena\": \"{{cliente_password_nueva}}\"\n}"
+        },
+        "url": "{{auth_url}}/api/auth/cambiar-contrasena"
+      }
+    }
+  ]
+}
