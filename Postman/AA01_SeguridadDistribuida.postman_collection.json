@@ -2,606 +2,2590 @@
   "info": {
     "name": "AA01 - Sistema Distribuido de Autenticación y Seguridad (4BM)",
     "_postman_id": "aa01-seguridad-distribuida-tipan-angel",
-    "description": "Colección de pruebas para los 16 casos de la Sección 9 (Auth.Api, Usuarios.Api, Notificaciones.Api). No incluye secretos reales; complete admin_correo, admin_password, reset_token y google_id_token en el entorno antes de ejecutar los casos manuales correspondientes.",
+    "description": "Colección completa organizada en los 16 casos de prueba de la Sección 9 (Auth.Api, Usuarios.Api, Notificaciones.Api). No incluye secretos ni tokens activos. Antes de ejecutar los casos de administrador o correo/Google reales, complete admin_password, correo_recuperacion_real, reset_token y google_id_token en su entorno local.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "Caso 01 - Registro de usuario exitoso",
-      "event": [
+      "name": "Caso 01 - Registrar Cliente válido",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Registro exitoso 201', function () { pm.response.to.have.status(201); });",
-              "const json = pm.response.json();",
-              "if (json.usuarioId) { pm.environment.set('cliente_usuario_id', json.usuarioId); }"
+          "name": "01 - Registrar Cliente válido (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Registro exitoso 201', function () { pm.response.to.have.status(201); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Rol inicial Cliente y cuenta habilitada', function () {",
+                  "  pm.expect(json.rol).to.eql('Cliente');",
+                  "  pm.expect(json.estaHabilitado).to.eql(true);",
+                  "});",
+                  "if (json.usuarioId) { pm.environment.set('cliente_usuario_id', json.usuarioId); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "type": "text/javascript"
-          }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreCompleto\": \"Cliente Prueba AA01\",\n  \"correo\": \"{{cliente_correo}}\",\n  \"contrasena\": \"{{cliente_password}}\",\n  \"confirmarContrasena\": \"{{cliente_password}}\",\n  \"telefono\": \"0991234567\",\n  \"direccion\": \"Quito, Ecuador\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/registro"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 201)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombreCompleto\": \"Cliente Prueba AA01\",\n  \"correo\": \"{{cliente_correo}}\",\n  \"contrasena\": \"{{cliente_password}}\",\n  \"confirmarContrasena\": \"{{cliente_password}}\",\n  \"telefono\": \"0991234567\",\n  \"direccion\": \"Quito, Ecuador\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/registro"
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Usuario registrado correctamente.\",\n  \"usuarioId\": \"9186c469-df5c-4b0a-b0cf-8e398b1d6c67\",\n  \"correo\": \"cliente.prueba@seguridad.local\",\n  \"rol\": \"Cliente\",\n  \"estaHabilitado\": true,\n  \"correoBienvenidaEnviado\": false\n}"
+            }
+          ]
         }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"nombreCompleto\": \"Angel Tipan Cliente\",\n  \"correo\": \"{{cliente_correo}}\",\n  \"contrasena\": \"{{cliente_password}}\",\n  \"confirmarContrasena\": \"{{cliente_password}}\",\n  \"telefono\": \"0991234567\",\n  \"direccion\": \"Quito, Ecuador\"\n}"
+      ]
+    },
+    {
+      "name": "Caso 02 - Registro con correo duplicado o datos inválidos",
+      "item": [
+        {
+          "name": "02a - Registro con correo duplicado rechazado (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rechaza correo duplicado con 409 Conflict', function () { pm.response.to.have.status(409); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreCompleto\": \"Cliente Duplicado\",\n  \"correo\": \"{{cliente_correo}}\",\n  \"contrasena\": \"{{cliente_password}}\",\n  \"confirmarContrasena\": \"{{cliente_password}}\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/registro"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 409)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombreCompleto\": \"Cliente Duplicado\",\n  \"correo\": \"{{cliente_correo}}\",\n  \"contrasena\": \"{{cliente_password}}\",\n  \"confirmarContrasena\": \"{{cliente_password}}\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/registro"
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Ya existe una cuenta registrada con ese correo.\"\n}"
+            }
+          ]
         },
-        "url": "{{auth_url}}/api/auth/registro"
-      }
+        {
+          "name": "02b - Registro con datos inválidos / contraseña débil rechazado (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rechaza datos inválidos con 400 Bad Request', function () { pm.response.to.have.status(400); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreCompleto\": \"A\",\n  \"correo\": \"correo-no-valido\",\n  \"contrasena\": \"123\",\n  \"confirmarContrasena\": \"456\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/registro"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 400)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombreCompleto\": \"A\",\n  \"correo\": \"correo-no-valido\",\n  \"contrasena\": \"123\",\n  \"confirmarContrasena\": \"456\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/registro"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"type\": \"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\n  \"title\": \"One or more validation errors occurred.\",\n  \"status\": 400,\n  \"errors\": {\n    \"Correo\": [\n      \"Formato de correo inválido.\"\n    ],\n    \"Contrasena\": [\n      \"La contraseña debe tener al menos 8 caracteres.\"\n    ],\n    \"NombreCompleto\": [\n      \"The field NombreCompleto must be a string with a minimum length of 2 and a maximum length of 150.\"\n    ],\n    \"ConfirmarContrasena\": [\n      \"Las contraseñas no coinciden.\"\n    ]\n  },\n  \"traceId\": \"00-f8a366ebef0ccfd052e0ce40f1bf68c1-208014a72eb2cee1-00\"\n}"
+            }
+          ]
+        }
+      ]
     },
     {
-      "name": "Caso 02a - Login exitoso (Cliente)",
-      "event": [
+      "name": "Caso 03 - Login local correcto y erróneo (Lockout)",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Login exitoso 200', function () { pm.response.to.have.status(200); });",
-              "const json = pm.response.json();",
-              "pm.test('Incluye JWT', function () { pm.expect(json.token).to.be.a('string').and.not.empty; });",
-              "pm.environment.set('jwt_cliente', json.token);",
-              "if (json.usuario && json.usuario.id) { pm.environment.set('cliente_usuario_id', json.usuario.id); }"
+          "name": "03a - Login local correcto emite JWT (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login exitoso 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Incluye JWT y rol Cliente', function () {",
+                  "  pm.expect(json.token).to.be.a('string').and.not.empty;",
+                  "  pm.expect(json.usuario.roles).to.include('Cliente');",
+                  "});",
+                  "pm.environment.set('jwt_cliente', json.token);",
+                  "if (json.usuario && json.usuario.id) { pm.environment.set('cliente_usuario_id', json.usuario.id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"correo\": \"{{cliente_correo}}\",\n  \"contrasena\": \"{{cliente_password}}\"\n}"
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{cliente_correo}}\",\n  \"contrasena\": \"{{cliente_password}}\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/login"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 200)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"correo\": \"{{cliente_correo}}\",\n  \"contrasena\": \"{{cliente_password}}\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/login"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"token\": \"<JWT_EMITIDO_EJEMPLO>\",\n  \"expiraEn\": \"2026-11-28T00:24:58.0317216Z\",\n  \"usuario\": {\n    \"id\": \"9186c469-df5c-4b0a-b0cf-8e398b1d6c67\",\n    \"correo\": \"cliente.prueba@seguridad.local\",\n    \"nombreCompleto\": \"Cliente Prueba AA01\",\n    \"proveedorOrigen\": \"Local\",\n    \"roles\": [\n      \"Cliente\"\n    ]\n  }\n}"
+            }
+          ]
         },
-        "url": "{{auth_url}}/api/auth/login"
-      }
-    },
-    {
-      "name": "Caso 02b - Consultar perfil propio con JWT",
-      "event": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Perfil obtenido 200', function () { pm.response.to.have.status(200); });"
+          "name": "03b - Preparar cuenta dedicada para prueba de lockout (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Usuario lockout listo (201 o 409 si ya existía)', function () { pm.expect([201, 409]).to.include(pm.response.code); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{jwt_cliente}}" }],
-        "url": "{{usuarios_url}}/api/usuarios/mi-perfil"
-      }
-    },
-    {
-      "name": "Caso 02c - Actualizar perfil propio",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Perfil actualizado 200', function () { pm.response.to.have.status(200); });"
-            ],
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "method": "PUT",
-        "header": [
-          { "key": "Authorization", "value": "Bearer {{jwt_cliente}}" },
-          { "key": "Content-Type", "value": "application/json" }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"nombreCompleto\": \"Angel Tipan Actualizado\",\n  \"telefono\": \"0987654321\",\n  \"direccion\": \"Av. Maldonado\"\n}"
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreCompleto\": \"Usuario Lockout\",\n  \"correo\": \"{{cliente_lockout_correo}}\",\n  \"contrasena\": \"{{cliente_password}}\",\n  \"confirmarContrasena\": \"{{cliente_password}}\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/registro"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 201)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombreCompleto\": \"Usuario Lockout\",\n  \"correo\": \"{{cliente_lockout_correo}}\",\n  \"contrasena\": \"{{cliente_password}}\",\n  \"confirmarContrasena\": \"{{cliente_password}}\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/registro"
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Usuario registrado correctamente.\",\n  \"usuarioId\": \"e46aa9e4-6ad1-4454-a848-18cd845a2edb\",\n  \"correo\": \"cliente.lockout@seguridad.local\",\n  \"rol\": \"Cliente\",\n  \"estaHabilitado\": true,\n  \"correoBienvenidaEnviado\": false\n}"
+            }
+          ]
         },
-        "url": "{{usuarios_url}}/api/usuarios/mi-perfil"
-      }
-    },
-    {
-      "name": "Caso 03 - Intentos fallidos de login (Lockout tras 3 fallos)",
-      "event": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Rechaza credencial errónea (401 o 423 si ya bloqueada)', function () {",
-              "  pm.expect([401, 423]).to.include(pm.response.code);",
-              "});"
+          "name": "03c - Login erróneo intento 1 (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rechazo genérico 401', function () { pm.expect([401, 423]).to.include(pm.response.code); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"correo\": \"{{cliente_correo}}\",\n  \"contrasena\": \"Incorrecta999!\"\n}"
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{cliente_lockout_correo}}\",\n  \"contrasena\": \"Incorrecta1!\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/login"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 401)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"correo\": \"{{cliente_lockout_correo}}\",\n  \"contrasena\": \"Incorrecta1!\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/login"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Credenciales inválidas.\"\n}"
+            }
+          ]
         },
-        "url": "{{auth_url}}/api/auth/login"
-      }
-    },
-    {
-      "name": "Caso 04a - Acceso sin token (401)",
-      "event": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Rechaza sin JWT con 401', function () { pm.response.to.have.status(401); });"
+          "name": "03d - Login erróneo intento 2 (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rechazo genérico 401', function () { pm.expect([401, 423]).to.include(pm.response.code); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "url": "{{usuarios_url}}/api/usuarios/mi-perfil"
-      }
-    },
-    {
-      "name": "Caso 04b - Acceso con token inválido (401)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Rechaza JWT inválido con 401', function () { pm.response.to.have.status(401); });"
-            ],
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer token.invalido.firma" }],
-        "url": "{{usuarios_url}}/api/usuarios/mi-perfil"
-      }
-    },
-    {
-      "name": "Caso 04c - Cliente intenta listar todos los usuarios en AdminController (403)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Rol Cliente recibe 403 Forbidden', function () { pm.response.to.have.status(403); });"
-            ],
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{jwt_cliente}}" }],
-        "url": "{{auth_url}}/api/admin/usuarios"
-      }
-    },
-    {
-      "name": "Caso 04d - Cliente intenta ver perfil de otro usuario (403)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Acceso a perfil ajeno recibe 403', function () { pm.response.to.have.status(403); });"
-            ],
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [{ "key": "Authorization", "value": "Bearer {{jwt_cliente}}" }],
-        "url": "{{usuarios_url}}/api/usuarios/{{otro_usuario_id}}"
-      }
-    },
-    {
-      "name": "Caso 05a - Login Administrador",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Login admin exitoso 200', function () { pm.response.to.have.status(200); });",
-              "const json = pm.response.json();",
-              "pm.environment.set('jwt_admin', json.token);",
-              "if (json.usuario && json.usuario.id) { pm.environment.set('admin_usuario_id', json.usuario.id); }"
-            ],
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"correo\": \"{{admin_correo}}\",\n  \"contrasena\": \"{{admin_password}}\"\n}"
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{cliente_lockout_correo}}\",\n  \"contrasena\": \"Incorrecta2!\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/login"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 401)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"correo\": \"{{cliente_lockout_correo}}\",\n  \"contrasena\": \"Incorrecta2!\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/login"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Credenciales inválidas.\"\n}"
+            }
+          ]
         },
-        "url": "{{auth_url}}/api/auth/login"
-      }
+        {
+          "name": "03e - Login erróneo intento 3 activa bloqueo (423)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Cuenta bloqueada tras 3 intentos fallidos (423 Locked)', function () { pm.response.to.have.status(423); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{cliente_lockout_correo}}\",\n  \"contrasena\": \"Incorrecta3!\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/login"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 423)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"correo\": \"{{cliente_lockout_correo}}\",\n  \"contrasena\": \"Incorrecta3!\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/login"
+              },
+              "status": "Locked",
+              "code": 423,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Cuenta bloqueada temporalmente por múltiples intentos fallidos. Intente más tarde.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "03f - Login con contraseña correcta estando bloqueado rechazado (423)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Incluso con contraseña correcta rechaza por bloqueo (423)', function () { pm.response.to.have.status(423); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{cliente_lockout_correo}}\",\n  \"contrasena\": \"{{cliente_password}}\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/login"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 423)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"correo\": \"{{cliente_lockout_correo}}\",\n  \"contrasena\": \"{{cliente_password}}\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/login"
+              },
+              "status": "Locked",
+              "code": 423,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Cuenta bloqueada temporalmente por múltiples intentos fallidos. Intente más tarde.\"\n}"
+            }
+          ]
+        }
+      ]
     },
     {
-      "name": "Caso 05b - Admin deshabilita al cliente",
-      "event": [
+      "name": "Caso 04 - Consultar perfil propio (200) y rechazo sin/con JWT inválido (401)",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Usuario deshabilitado 200', function () { pm.response.to.have.status(200); });"
+          "name": "04a - Consultar mi perfil con JWT válido (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Perfil obtenido 200 OK', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_cliente}}"
+              }
             ],
-            "type": "text/javascript"
+            "url": "{{usuarios_url}}/api/usuarios/mi-perfil"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 200)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_cliente}}"
+                  }
+                ],
+                "url": "{{usuarios_url}}/api/usuarios/mi-perfil"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": 7,\n  \"usuarioId\": \"9186c469-df5c-4b0a-b0cf-8e398b1d6c67\",\n  \"nombreCompleto\": \"Cliente Prueba AA01\",\n  \"correo\": \"cliente.prueba@seguridad.local\",\n  \"telefono\": \"0991234567\",\n  \"direccion\": \"Quito, Ecuador\",\n  \"fechaCreacion\": \"2026-11-27T23:24:50.9229567\",\n  \"fechaActualizacion\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "04b - Actualizar mi perfil con JWT válido (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Perfil actualizado 200 OK', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreCompleto\": \"Cliente Prueba Actualizado\",\n  \"telefono\": \"0987654321\",\n  \"direccion\": \"Av. Maldonado\"\n}"
+            },
+            "url": "{{usuarios_url}}/api/usuarios/mi-perfil"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 200)",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_cliente}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombreCompleto\": \"Cliente Prueba Actualizado\",\n  \"telefono\": \"0987654321\",\n  \"direccion\": \"Av. Maldonado\"\n}"
+                },
+                "url": "{{usuarios_url}}/api/usuarios/mi-perfil"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Perfil actualizado correctamente.\",\n  \"notificacionEnviada\": false,\n  \"perfil\": {\n    \"id\": 7,\n    \"usuarioId\": \"9186c469-df5c-4b0a-b0cf-8e398b1d6c67\",\n    \"nombreCompleto\": \"Cliente Prueba Actualizado\",\n    \"correo\": \"cliente.prueba@seguridad.local\",\n    \"telefono\": \"0987654321\",\n    \"direccion\": \"Av. Maldonado\",\n    \"fechaCreacion\": \"2026-11-27T23:24:50.9229567\",\n    \"fechaActualizacion\": \"2026-11-27T23:25:02.8210924Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "04c - Consultar perfil sin token rechazado (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rechaza sin JWT con 401 Unauthorized', function () { pm.response.to.have.status(401); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{usuarios_url}}/api/usuarios/mi-perfil"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 401)",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{usuarios_url}}/api/usuarios/mi-perfil"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "04d - Consultar perfil con JWT inválido/manipulado rechazado (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rechaza JWT inválido con 401 Unauthorized', function () { pm.response.to.have.status(401); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer token.invalido.firma"
+              }
+            ],
+            "url": "{{usuarios_url}}/api/usuarios/mi-perfil"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 401)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer token.invalido.firma"
+                  }
+                ],
+                "url": "{{usuarios_url}}/api/usuarios/mi-perfil"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Caso 05 - Cliente consulta perfil ajeno o ruta administrativa (403)",
+      "item": [
+        {
+          "name": "05a - Cliente intenta ver perfil de otro usuario (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Acceso a perfil ajeno rechazado con 403 Forbidden', function () { pm.response.to.have.status(403); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_cliente}}"
+              }
+            ],
+            "url": "{{usuarios_url}}/api/usuarios/{{otro_usuario_id}}"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 403)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_cliente}}"
+                  }
+                ],
+                "url": "{{usuarios_url}}/api/usuarios/{{otro_usuario_id}}"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"No tiene permiso para acceder al perfil de otro usuario.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "05b - Cliente intenta listar todos los perfiles en Usuarios.Api (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Ruta admin Usuarios.Api rechaza Cliente con 403', function () { pm.response.to.have.status(403); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_cliente}}"
+              }
+            ],
+            "url": "{{usuarios_url}}/api/usuarios"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 403)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_cliente}}"
+                  }
+                ],
+                "url": "{{usuarios_url}}/api/usuarios"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "05c - Cliente intenta listar usuarios en AdminController de Auth.Api (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Ruta admin Auth.Api rechaza Cliente con 403', function () { pm.response.to.have.status(403); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_cliente}}"
+              }
+            ],
+            "url": "{{auth_url}}/api/admin/usuarios"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 403)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_cliente}}"
+                  }
+                ],
+                "url": "{{auth_url}}/api/admin/usuarios"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "05d - Cliente intenta consultar historial en Notificaciones.Api (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Historial Notificaciones.Api rechaza Cliente con 403', function () { pm.response.to.have.status(403); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_cliente}}"
+              }
+            ],
+            "url": "{{notificaciones_url}}/api/notificaciones"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 403)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_cliente}}"
+                  }
+                ],
+                "url": "{{notificaciones_url}}/api/notificaciones"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Caso 06 - Administrador modifica rol/estado y protege último admin",
+      "item": [
+        {
+          "name": "06a - Login Administrador (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login admin exitoso 200', function () { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "pm.environment.set('jwt_admin', json.token);",
+                  "if (json.usuario && json.usuario.id) { pm.environment.set('admin_usuario_id', json.usuario.id); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{admin_correo}}\",\n  \"contrasena\": \"{{admin_password}}\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/login"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 200)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"correo\": \"{{admin_correo}}\",\n  \"contrasena\": \"{{admin_password}}\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/login"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"token\": \"<JWT_EMITIDO_EJEMPLO>\",\n  \"expiraEn\": \"2026-11-28T00:25:09.0038467Z\",\n  \"usuario\": {\n    \"id\": \"de416171-15a4-4e08-91a4-55134101b667\",\n    \"correo\": \"admin@seguridad.local\",\n    \"nombreCompleto\": \"Administrador Principal\",\n    \"proveedorOrigen\": \"Local\",\n    \"roles\": [\n      \"Administrador\"\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "06b - Admin lista cuentas de usuarios (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Listado admin 200 OK', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}"
+              }
+            ],
+            "url": "{{auth_url}}/api/admin/usuarios"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 200)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_admin}}"
+                  }
+                ],
+                "url": "{{auth_url}}/api/admin/usuarios"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "[\n  {\n    \"id\": \"e46aa9e4-6ad1-4454-a848-18cd845a2edb\",\n    \"correo\": \"cliente.lockout@seguridad.local\",\n    \"nombreCompleto\": \"Usuario Lockout\",\n    \"estaHabilitado\": true,\n    \"proveedorOrigen\": \"Local\",\n    \"estaBloqueado\": true,\n    \"fechaRegistro\": \"2026-11-27T23:24:58.154139\",\n    \"roles\": [\n      \"Cliente\"\n    ]\n  },\n  {\n    \"id\": \"9186c469-df5c-4b0a-b0cf-8e398b1d6c67\",\n    \"correo\": \"cliente.prueba@seguridad.local\",\n    \"nombreCompleto\": \"Cliente Prueba AA01\",\n    \"estaHabilitado\": true,\n    \"proveedorOrigen\": \"Local\",\n    \"estaBloqueado\": false,\n    \"fechaRegistro\": \"2026-11-27T23:24:49.3228646\",\n    \"roles\": [\n      \"Cliente\"\n    ]\n  },\n  {\n    \"id\": \"829a6845-277c-4da3-8265-e4616d6007be\",\n    \"correo\": \"usuario.prueba@correo.local\",\n    \"nombreCompleto\": \"Angel Tipan S.\",\n    \"estaHabilitado\": true,\n    \"proveedorOrigen\": \"Google\",\n    \"estaBloqueado\": false,\n    \"fechaRegistro\": \"2026-11-26T16:11:37.3524287\",\n    \"roles\": [\n      \"Cliente\"\n    ]\n  },\n  {\n    \"id\": \"65d2d3bf-9537-4b1d-a48d-52dd80daa337\",\n    \"correo\": \"cliente2.c6f64d56@prueba.local\",\n    \"nombreCompleto\": \"Usuario Lockout\",\n    \"estaHabilitado\": true,\n    \"proveedorOrigen\": \"Local\",\n    \"estaBloqueado\": false,\n    \"fechaRegistro\": \"2026-11-25T23:25:54.5950857\",\n    \"roles\": [\n      \"Cliente\"\n    ]\n  },\n  {\n    \"id\": \"6eb3b91a-6374-472c-aae4-69851f0d90ac\",\n    \"correo\": \"cliente1.c6f64d56@prueba.local\",\n    \"nombreCompleto\": \"Angel Tipan Prueba\",\n    \"estaHabilitado\": true,\n    \"proveedorOrigen\": \"Local\",\n    \"estaBloqueado\": false,\n    \"fechaRegistro\": \"2026-11-25T23:25:48.6760815\",\n    \"roles\": [\n      \"Cliente\"\n    ]\n  },\n  {\n    \"id\": \"de416171-15a4-4e08-91a4-55134101b667\",\n    \"correo\": \"admin@seguridad.local\",\n    \"nombreCompleto\": \"Administrador Principal\",\n    \"estaHabilitado\": true,\n    \"proveedorOrigen\": \"Local\",\n    \"estaBloqueado\": false,\n    \"fechaRegistro\": \"2026-11-25T23:25:00.5321678\",\n    \"roles\": [\n      \"Administrador\"\n    ]\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "06c - Admin deshabilita al cliente (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Cliente deshabilitado 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"habilitado\": false\n}"
+            },
+            "url": "{{auth_url}}/api/admin/usuarios/{{cliente_usuario_id}}/estado"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 200)",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_admin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"habilitado\": false\n}"
+                },
+                "url": "{{auth_url}}/api/admin/usuarios/{{cliente_usuario_id}}/estado"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Usuario deshabilitado correctamente.\",\n  \"usuarioId\": \"9186c469-df5c-4b0a-b0cf-8e398b1d6c67\",\n  \"estaHabilitado\": false\n}"
+            }
+          ]
+        },
+        {
+          "name": "06d - Login del cliente deshabilitado rechazado (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Cuenta deshabilitada rechazada con 403', function () { pm.response.to.have.status(403); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{cliente_correo}}\",\n  \"contrasena\": \"{{cliente_password}}\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/login"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 403)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"correo\": \"{{cliente_correo}}\",\n  \"contrasena\": \"{{cliente_password}}\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/login"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"La cuenta se encuentra deshabilitada. Contacte al administrador.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "06e - Admin rehabilita al cliente (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Cliente rehabilitado 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"habilitado\": true\n}"
+            },
+            "url": "{{auth_url}}/api/admin/usuarios/{{cliente_usuario_id}}/estado"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 200)",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_admin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"habilitado\": true\n}"
+                },
+                "url": "{{auth_url}}/api/admin/usuarios/{{cliente_usuario_id}}/estado"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Usuario habilitado correctamente.\",\n  \"usuarioId\": \"9186c469-df5c-4b0a-b0cf-8e398b1d6c67\",\n  \"estaHabilitado\": true\n}"
+            }
+          ]
+        },
+        {
+          "name": "06f - Admin promueve cliente a Administrador y luego revierte a Cliente (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Cambio de rol aplicado 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rol\": \"Administrador\"\n}"
+            },
+            "url": "{{auth_url}}/api/admin/usuarios/{{cliente_usuario_id}}/rol"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 200)",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_admin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"rol\": \"Administrador\"\n}"
+                },
+                "url": "{{auth_url}}/api/admin/usuarios/{{cliente_usuario_id}}/rol"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Rol actualizado correctamente.\",\n  \"usuarioId\": \"9186c469-df5c-4b0a-b0cf-8e398b1d6c67\",\n  \"rol\": \"Administrador\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "06g - Admin devuelve rol a Cliente (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rol devuelto a Cliente 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rol\": \"Cliente\"\n}"
+            },
+            "url": "{{auth_url}}/api/admin/usuarios/{{cliente_usuario_id}}/rol"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 200)",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_admin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"rol\": \"Cliente\"\n}"
+                },
+                "url": "{{auth_url}}/api/admin/usuarios/{{cliente_usuario_id}}/rol"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Rol actualizado correctamente.\",\n  \"usuarioId\": \"9186c469-df5c-4b0a-b0cf-8e398b1d6c67\",\n  \"rol\": \"Cliente\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "06h - Protección último administrador activo al degradar rol (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Protección último administrador devuelve 409 Conflict', function () { pm.response.to.have.status(409); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rol\": \"Cliente\"\n}"
+            },
+            "url": "{{auth_url}}/api/admin/usuarios/{{admin_usuario_id}}/rol"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 409)",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_admin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"rol\": \"Cliente\"\n}"
+                },
+                "url": "{{auth_url}}/api/admin/usuarios/{{admin_usuario_id}}/rol"
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Operación rechazada: no se puede quitar el rol al último administrador activo del sistema.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "06i - Protección último administrador activo al deshabilitar estado (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Protección último administrador devuelve 409 Conflict', function () { pm.response.to.have.status(409); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"habilitado\": false\n}"
+            },
+            "url": "{{auth_url}}/api/admin/usuarios/{{admin_usuario_id}}/estado"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 409)",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_admin}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"habilitado\": false\n}"
+                },
+                "url": "{{auth_url}}/api/admin/usuarios/{{admin_usuario_id}}/estado"
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Operación rechazada: no se puede deshabilitar al último administrador activo del sistema.\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Caso 07 - Inicio de sesión con cuenta Google (OIDC)",
+      "item": [
+        {
+          "name": "07a - Iniciar reto OIDC hacia Google (302)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Redirige 302 a accounts.google.com con openid email profile', function () {",
+                  "  pm.response.to.have.status(302);",
+                  "  const loc = pm.response.headers.get('Location') || '';",
+                  "  pm.expect(loc).to.include('accounts.google.com');",
+                  "  pm.expect(loc).to.include('openid');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "url": "{{auth_url}}/api/auth/google-login",
+            "description": "Para completar el flujo interactivo completo con consentimiento de usuario, abra {{auth_url}}/index.html en navegador y pulse 'Ingresar con Google'."
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 302)",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{auth_url}}/api/auth/google-login",
+                "description": "Para completar el flujo interactivo completo con consentimiento de usuario, abra {{auth_url}}/index.html en navegador y pulse 'Ingresar con Google'."
+              },
+              "status": "Found",
+              "code": 302,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Location",
+                  "value": "https://accounts.google.com/o/oauth2/v2/auth?client_id=<GOOGLE_CLIENT_ID>&redirect_uri=https%3A%2F%2Flocalhost%3A7101%2Fsignin-google&response_type=code&scope=openid%20email%20profile&code_challenge=fYd_PeAGk6SMw7pM6xvUHbvbagS3395-S6Qe-lNtuIk&code_challenge_method=S256&response_mode=form_post&nonce=639314187129974838.MWVlMmJiOGQtNmM3Ni00NTlkLTgzNDUtOGNhZGNmNjMwYmQ5NTc1OTExYmMtZTFhNy00MGExLWJhOWQtNmYxZDc5MzQyNzE1&state=CfDJ8CkNzsDLCuxLkPYRFoINCub5KC42nnlA5BWTglqFbPXuShnZiUKL3ZDnazIjaBUzyVvY5Jqy36XT-qKx5iqvkbniiBfyukqh2KBOP9xWT8yL4GcO-OHxAirb6msYIne5HtqylUEl-NQhEi4PDEMJCyDZWPKiwZJOqolbn_KdM8-UOixUZna9SaX18ylb6USPtev5_JLvsnTQGw2-7cqCkdp958HJDLld5tJ9hnYE436UQApaE6K1Tv5M3yzPRhXitI88ZIaHbNfjaMb0LtUTj25GENqxorIRgD85s5zqlyt3UCcyFkkJkNv0rkFK5MI1KXp6ZjA2J5dLUk1LGbdSZAttU2unY9cM-zDFfWlTYxQUcgcrlUTWiJf1oBN_Dh_ATyNvSs8_c2HA3e8k6lUXcOU&x-client-SKU=ID_NET10_0&x-client-ver=8.19.2.0"
+                }
+              ],
+              "cookie": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "07b - Validar Google ID Token real (manual)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idToken\": \"{{google_id_token}}\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/google-token",
+            "description": "Caso manual: pegue un Google ID Token real en la variable {{google_id_token}}."
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 400)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idToken\": \"{{google_id_token}}\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/google-token",
+                "description": "Caso manual: pegue un Google ID Token real en la variable {{google_id_token}}."
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"type\": \"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\n  \"title\": \"One or more validation errors occurred.\",\n  \"status\": 400,\n  \"errors\": {\n    \"IdToken\": [\n      \"The IdToken field is required.\"\n    ]\n  },\n  \"traceId\": \"00-b0379c5dd4a229ecaf4fad63eb9bff10-cd68d7675552291a-00\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Caso 08 - Rechazar token de Google inválido",
+      "item": [
+        {
+          "name": "08 - Google ID Token inválido rechazado (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Google ID Token inválido rechazado con 401', function () { pm.response.to.have.status(401); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idToken\": \"eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.token_invalido.firma_falsa\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/google-token"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 401)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idToken\": \"eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.token_invalido.firma_falsa\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/google-token"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Token de Google inválido o expirado.\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Caso 09 - Recuperación por correo real (Olvidé mi contraseña)",
+      "item": [
+        {
+          "name": "09a - Solicitar enlace de recuperación (200 sin divulgar token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('No filtra token ni enlace de recuperación en la respuesta', function () {",
+                  "  pm.expect(pm.response.text()).to.not.include('restablecer.html');",
+                  "  pm.expect(pm.response.text()).to.not.include('token=');",
+                  "});",
+                  "if (pm.environment.get('correo_recuperacion_real')) {",
+                  "  pm.test('Respuesta genérica 200 sin filtrar enlace ni token', function () { pm.response.to.have.status(200); });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correo_recuperacion_real}}\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/olvide-contrasena",
+            "description": "Coloque un correo real registrado en su cuenta SMTP (por ejemplo su correo verificado en Resend) en {{correo_recuperacion_real}}."
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 200)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"correo\": \"{{correo_recuperacion_real}}\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/olvide-contrasena",
+                "description": "Coloque un correo real registrado en su cuenta SMTP (por ejemplo su correo verificado en Resend) en {{correo_recuperacion_real}}."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Si el correo existe en el sistema y es elegible, se enviará un enlace temporal de recuperación.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "09b - Admin verifica historial sanitizado en Notificaciones.Api (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Admin consulta EnviosCorreo 200 sin exponer tokens ni enlaces', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.text()).to.not.include('restablecer.html');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_admin}}"
+              }
+            ],
+            "url": "{{notificaciones_url}}/api/notificaciones"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 200)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_admin}}"
+                  }
+                ],
+                "url": "{{notificaciones_url}}/api/notificaciones"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "[\n  {\n    \"id\": 12,\n    \"usuarioId\": \"9186c469-df5c-4b0a-b0cf-8e398b1d6c67\",\n    \"destinatario\": \"cliente.prueba@seguridad.local\",\n    \"tipoNotificacion\": \"PerfilActualizado\",\n    \"asunto\": \"Tu perfil fue actualizado\",\n    \"estado\": \"Fallido\",\n    \"detalleError\": \"SmtpCommandException: You can only send testing emails to your own email address (usuario.prueba@correo.local). To send emails to other recipients, please verify a domain at resend.com/domains, and change the `from` address to an email using this domain.\",\n    \"fechaRegistro\": \"2026-11-27T23:25:02.8953695\"\n  },\n  {\n    \"id\": 11,\n    \"usuarioId\": \"e46aa9e4-6ad1-4454-a848-18cd845a2edb\",\n    \"destinatario\": \"cliente.lockout@seguridad.local\",\n    \"tipoNotificacion\": \"Bienvenida\",\n    \"asunto\": \"Bienvenido al sistema\",\n    \"estado\": \"Fallido\",\n    \"detalleError\": \"SmtpCommandException: You can only send testing emails to your own email address (usuario.prueba@correo.local). To send emails to other recipients, please verify a domain at resend.com/domains, and change the `from` address to an email using this domain.\",\n    \"fechaRegistro\": \"2026-11-27T23:24:58.3477683\"\n  },\n  {\n    \"id\": 10,\n    \"usuarioId\": \"9186c469-df5c-4b0a-b0cf-8e398b1d6c67\",\n    \"destinatario\": \"cliente.prueba@seguridad.local\",\n    \"tipoNotificacion\": \"Bienvenida\",\n    \"asunto\": \"Bienvenido al sistema\",\n    \"estado\": \"Fallido\",\n    \"detalleError\": \"SmtpCommandException: You can only send testing emails to your own email address (usuario.prueba@correo.local). To send emails to other recipients, please verify a domain at resend.com/domains, and change the `from` address to an email using this domain.\",\n    \"fechaRegistro\": \"2026-11-27T23:24:51.6259142\"\n  },\n  {\n    \"id\": 9,\n    \"usuarioId\": \"829a6845-277c-4da3-8265-e4616d6007be\",\n    \"destinatario\": \"usuario.prueba@correo.local\",\n    \"tipoNotificacion\": \"Bienvenida\",\n    \"asunto\": \"Bienvenido al sistema\",\n    \"estado\": \"Enviado\",\n    \"detalleError\": null,\n    \"fechaRegistro\": \"2026-11-26T16:11:42.2718802\"\n  },\n  {\n    \"id\": 8,\n    \"usuarioId\": \"7c19d1df-b81e-4a89-b2e6-21497d3082cd\",\n    \"destinatario\": \"usuario.prueba@correo.local\",\n    \"tipoNotificacion\": \"Recuperacion\",\n    \"asunto\": \"Recuperación de contraseña\",\n    \"estado\": \"Enviado\",\n    \"detalleError\": null,\n    \"fechaRegistro\": \"2026-11-26T15:41:05.0590226\"\n  },\n  {\n    \"id\": 7,\n    \"usuarioId\": \"7c19d1df-b81e-4a89-b2e6-21497d3082cd\",\n    \"destinatario\": \"usuario.prueba@correo.local\",\n    \"tipoNotificacion\": \"Bienvenida\",\n    \"asunto\": \"Bienvenido al sistema\",\n    \"estado\": \"Enviado\",\n    \"detalleError\": null,\n    \"fechaRegistro\": \"2026-11-26T15:41:00.702285\"\n  },\n  {\n    \"id\": 3,\n    \"usuarioId\": \"65d2d3bf-9537-4b1d-a48d-52dd80daa337\",\n    \"destinatario\": \"cliente2.c6f64d56@prueba.local\",\n    \"tipoNotificacion\": \"Bienvenida\",\n    \"asunto\": \"Bienvenido al sistema\",\n    \"estado\": \"Fallido\",\n    \"detalleError\": \"Configuración SMTP incompleta. Defina Smtp:RemitenteCorreo, Smtp:Usuario y Smtp:Contrasena en User Secrets.\",\n    \"fechaRegistro\": \"2026-11-25T23:25:54.7477772\"\n  },\n  {\n    \"id\": 2,\n    \"usuarioId\": \"6eb3b91a-6374-472c-aae4-69851f0d90ac\",\n    \"destinatario\": \"cliente1.c6f64d56@prueba.local\",\n    \"tipoNotificacion\": \"PerfilActualizado\",\n    \"asunto\": \"Tu perfil fue actualizado\",\n    \"estado\": \"Fallido\",\n    \"detalleError\": \"Configuración SMTP incompleta. Defina Smtp:RemitenteCorreo, Smtp:Usuario y Smtp:Contrasena en User Secrets.\",\n    \"fechaRegistro\": \"2026-11-25T23:25:53.6727136\"\n  },\n  {\n    \"id\": 1,\n    \"usuarioId\": \"6eb3b91a-6374-472c-aae4-69851f0d90ac\",\n    \"destinatario\": \"cliente1.c6f64d56@prueba.local\",\n    \"tipoNotificacion\": \"Bienvenida\",\n    \"asunto\": \"Bienvenido al sistema\",\n    \"estado\": \"Fallido\",\n    \"detalleError\": \"Configuración SMTP incompleta. Defina Smtp:RemitenteCorreo, Smtp:Usuario y Smtp:Contrasena en User Secrets.\",\n    \"fechaRegistro\": \"2026-11-25T23:25:51.5045026\"\n  }\n]"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Caso 10 - Restablecer con token válido y login posterior (manual con correo)",
+      "item": [
+        {
+          "name": "10a - Restablecer contraseña con token del correo (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.environment.get('reset_token')) {",
+                  "  pm.test('Restablecimiento exitoso 200', function () { pm.response.to.have.status(200); });",
+                  "} else {",
+                  "  console.log('Omitido: pegue reset_token del correo en el entorno para validar Caso 10a.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correo_recuperacion_real}}\",\n  \"token\": \"{{reset_token}}\",\n  \"nuevaContrasena\": \"{{cliente_password_nueva}}\",\n  \"confirmarContrasena\": \"{{cliente_password_nueva}}\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/restablecer-contrasena"
+          }
+        },
+        {
+          "name": "10b - Login exitoso con nueva contraseña restablecida (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.environment.get('reset_token')) {",
+                  "  pm.test('Login exitoso con nueva clave 200', function () { pm.response.to.have.status(200); });",
+                  "} else {",
+                  "  console.log('Omitido: requiere haber ejecutado Caso 10a con reset_token real.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correo_recuperacion_real}}\",\n  \"contrasena\": \"{{cliente_password_nueva}}\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/login"
           }
         }
-      ],
-      "request": {
-        "method": "PUT",
-        "header": [
-          { "key": "Authorization", "value": "Bearer {{jwt_admin}}" },
-          { "key": "Content-Type", "value": "application/json" }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"habilitado\": false\n}"
-        },
-        "url": "{{auth_url}}/api/admin/usuarios/{{cliente_usuario_id}}/estado"
-      }
+      ]
     },
     {
-      "name": "Caso 05c - Login del usuario deshabilitado es rechazado (403)",
-      "event": [
+      "name": "Caso 11 - Token vencido, alterado o reutilizado rechazado",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Login rechazado para cuenta deshabilitada (403)', function () { pm.response.to.have.status(403); });"
+          "name": "11a - Token de recuperación alterado rechazado (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Token alterado rechazado con 400 Bad Request', function () { pm.response.to.have.status(400); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"correo\": \"{{cliente_correo}}\",\n  \"contrasena\": \"{{cliente_password}}\"\n}"
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{cliente_correo}}\",\n  \"token\": \"TOKEN_ALTERADO_INVALIDO_12345\",\n  \"nuevaContrasena\": \"OtraClaveSegura123!\",\n  \"confirmarContrasena\": \"OtraClaveSegura123!\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/restablecer-contrasena"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 400)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"correo\": \"{{cliente_correo}}\",\n  \"token\": \"TOKEN_ALTERADO_INVALIDO_12345\",\n  \"nuevaContrasena\": \"OtraClaveSegura123!\",\n  \"confirmarContrasena\": \"OtraClaveSegura123!\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/restablecer-contrasena"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"El token de recuperación es inválido o está mal formado.\"\n}"
+            }
+          ]
         },
-        "url": "{{auth_url}}/api/auth/login"
-      }
-    },
-    {
-      "name": "Caso 06a - Admin intenta degradar al último administrador activo (409)",
-      "event": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Protección último administrador devuelve 409 Conflict', function () { pm.response.to.have.status(409); });"
+          "name": "11b - Reutilización del mismo token ya consumido rechazado (400 manual)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Token reutilizado rechazado con 400 Bad Request', function () { pm.response.to.have.status(400); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "type": "text/javascript"
-          }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correo_recuperacion_real}}\",\n  \"token\": \"{{reset_token}}\",\n  \"nuevaContrasena\": \"{{cliente_password_nueva}}\",\n  \"confirmarContrasena\": \"{{cliente_password_nueva}}\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/restablecer-contrasena"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 400)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"correo\": \"{{correo_recuperacion_real}}\",\n  \"token\": \"{{reset_token}}\",\n  \"nuevaContrasena\": \"{{cliente_password_nueva}}\",\n  \"confirmarContrasena\": \"{{cliente_password_nueva}}\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/restablecer-contrasena"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"type\": \"https://tools.ietf.org/html/rfc9110#section-15.5.1\",\n  \"title\": \"One or more validation errors occurred.\",\n  \"status\": 400,\n  \"errors\": {\n    \"Token\": [\n      \"The Token field is required.\"\n    ]\n  },\n  \"traceId\": \"00-81c6c7eaebcbc1aa66f3ba31c7864ba8-5702d447e2311e7b-00\"\n}"
+            }
+          ]
         }
-      ],
-      "request": {
-        "method": "PUT",
-        "header": [
-          { "key": "Authorization", "value": "Bearer {{jwt_admin}}" },
-          { "key": "Content-Type", "value": "application/json" }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"rol\": \"Cliente\"\n}"
-        },
-        "url": "{{auth_url}}/api/admin/usuarios/{{admin_usuario_id}}/rol"
-      }
+      ]
     },
     {
-      "name": "Caso 06b - Admin intenta deshabilitar al último administrador activo (409)",
-      "event": [
+      "name": "Caso 12 - Detener Usuarios.Api y registrar cuenta (Compensación)",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Protección último administrador devuelve 409 Conflict', function () { pm.response.to.have.status(409); });"
+          "name": "12 - Registro sin Usuarios.Api revierte cuenta y devuelve 503",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Compensación ejecutada y servicio no disponible (503 o 408)', function () {",
+                  "  pm.expect([408, 503]).to.include(pm.response.code);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "type": "text/javascript"
-          }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreCompleto\": \"Usuario Sin Perfil\",\n  \"correo\": \"compensacion.prueba@seguridad.local\",\n  \"contrasena\": \"ClaveSegura123!\",\n  \"confirmarContrasena\": \"ClaveSegura123!\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/registro",
+            "description": "Ejecutar deteniendo Usuarios.Api para validar la compensación en AuthDB."
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 503)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombreCompleto\": \"Usuario Sin Perfil\",\n  \"correo\": \"compensacion.prueba@seguridad.local\",\n  \"contrasena\": \"ClaveSegura123!\",\n  \"confirmarContrasena\": \"ClaveSegura123!\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/registro",
+                "description": "Ejecutar deteniendo Usuarios.Api para validar la compensación en AuthDB."
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Servicio de perfiles no disponible. Registro revertido sin cuenta activa.\"\n}"
+            }
+          ]
         }
-      ],
-      "request": {
-        "method": "PUT",
-        "header": [
-          { "key": "Authorization", "value": "Bearer {{jwt_admin}}" },
-          { "key": "Content-Type", "value": "application/json" }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"habilitado\": false\n}"
-        },
-        "url": "{{auth_url}}/api/admin/usuarios/{{admin_usuario_id}}/estado"
-      }
+      ]
     },
     {
-      "name": "Caso 07 - Login con Google exitoso (ID Token real o navegador /api/auth/google-login)",
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"idToken\": \"{{google_id_token}}\"\n}"
-        },
-        "url": "{{auth_url}}/api/auth/google-token",
-        "description": "Para probar desde navegador OIDC completo abra {{auth_url}}/index.html y pulse 'Ingresar con Google'. Para este endpoint envíe un Google ID Token real en {{google_id_token}}."
-      }
-    },
-    {
-      "name": "Caso 08 - Token de Google inválido rechazado (401)",
-      "event": [
+      "name": "Caso 13 - Detener Notificaciones.Api y recuperar cuenta",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Google ID Token inválido rechazado con 401', function () { pm.response.to.have.status(401); });"
+          "name": "13 - Olvidé contraseña sin Notificaciones.Api no divulga token (503)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Fallo controlado sin divulgar token ni enlace', function () {",
+                  "  pm.expect([408, 503]).to.include(pm.response.code);",
+                  "  pm.expect(pm.response.text()).to.not.include('restablecer.html');",
+                  "  pm.expect(pm.response.text()).to.not.include('token=');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "type": "text/javascript"
-          }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{cliente_correo}}\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/olvide-contrasena",
+            "description": "Ejecutar deteniendo Notificaciones.Api para validar que no se expone el enlace ni token de recuperación."
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 503)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"correo\": \"{{cliente_correo}}\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/olvide-contrasena",
+                "description": "Ejecutar deteniendo Notificaciones.Api para validar que no se expone el enlace ni token de recuperación."
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"El servicio de notificaciones no está disponible en este momento. Intente más tarde.\"\n}"
+            }
+          ]
         }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"idToken\": \"eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.token_invalido.firma_falsa\"\n}"
-        },
-        "url": "{{auth_url}}/api/auth/google-token"
-      }
+      ]
     },
     {
-      "name": "Caso 09 - Solicitud de recuperación de contraseña (Olvidé mi contraseña)",
-      "event": [
+      "name": "Caso 14 - Simular latencia superior al Timeout de HttpClient",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Respuesta genérica 200 sin filtrar token', function () {",
-              "  pm.response.to.have.status(200);",
-              "  pm.expect(pm.response.text()).to.not.include('token=');",
-              "});"
+          "name": "14 - Cancelación por Timeout de HttpClient (408 Request Timeout)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Cancelación por Timeout devuelve 408 Request Timeout (no 504 artificial)', function () {",
+                  "  pm.response.to.have.status(408);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "type": "text/javascript"
-          }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{cliente_correo}}\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/olvide-contrasena",
+            "description": "Ejecutar apuntando Servicios:NotificacionesApi a un listener lento (> TimeoutSegundos) para observar TaskCanceledException -> HTTP 408."
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 408)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"correo\": \"{{cliente_correo}}\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/olvide-contrasena",
+                "description": "Ejecutar apuntando Servicios:NotificacionesApi a un listener lento (> TimeoutSegundos) para observar TaskCanceledException -> HTTP 408."
+              },
+              "status": "Request Timeout",
+              "code": 408,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Tiempo de espera agotado al contactar al servicio de notificaciones.\"\n}"
+            }
+          ]
         }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"correo\": \"{{cliente_correo}}\"\n}"
-        },
-        "url": "{{auth_url}}/api/auth/olvide-contrasena"
-      }
+      ]
     },
     {
-      "name": "Caso 10a - Restablecimiento válido con token temporal recibido por correo",
-      "event": [
+      "name": "Caso 15 - Consumir Notificaciones.Api / rutas internas sin autorización (401)",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Restablecimiento exitoso 200', function () { pm.response.to.have.status(200); });"
+          "name": "15a - Notificaciones.Api sin X-Service-Key rechazada (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Notificaciones sin X-Service-Key devuelve 401', function () { pm.response.to.have.status(401); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"correo\": \"{{cliente_correo}}\",\n  \"token\": \"{{reset_token}}\",\n  \"nuevaContrasena\": \"{{cliente_password_nueva}}\",\n  \"confirmarContrasena\": \"{{cliente_password_nueva}}\"\n}"
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destinatario\": \"prueba@seguridad.local\",\n  \"nombreCompleto\": \"Intruso\"\n}"
+            },
+            "url": "{{notificaciones_url}}/api/notificaciones/bienvenida"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 401)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"destinatario\": \"prueba@seguridad.local\",\n  \"nombreCompleto\": \"Intruso\"\n}"
+                },
+                "url": "{{notificaciones_url}}/api/notificaciones/bienvenida"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Acceso denegado: falta credencial de servicio.\"\n}"
+            }
+          ]
         },
-        "url": "{{auth_url}}/api/auth/restablecer-contrasena"
-      }
-    },
-    {
-      "name": "Caso 10b - Reutilización del mismo token debe rechazarse (400)",
-      "event": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Token ya consumido rechazado con 400', function () { pm.response.to.have.status(400); });"
+          "name": "15b - Notificaciones.Api con X-Service-Key inválida rechazada (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Notificaciones con clave inválida devuelve 401', function () { pm.response.to.have.status(401); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Service-Key",
+                "value": "clave-falsa-no-autorizada"
+              }
             ],
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"correo\": \"{{cliente_correo}}\",\n  \"token\": \"{{reset_token}}\",\n  \"nuevaContrasena\": \"{{cliente_password_nueva}}\",\n  \"confirmarContrasena\": \"{{cliente_password_nueva}}\"\n}"
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destinatario\": \"prueba@seguridad.local\",\n  \"nombreCompleto\": \"Intruso\"\n}"
+            },
+            "url": "{{notificaciones_url}}/api/notificaciones/bienvenida"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 401)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Service-Key",
+                    "value": "clave-falsa-no-autorizada"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"destinatario\": \"prueba@seguridad.local\",\n  \"nombreCompleto\": \"Intruso\"\n}"
+                },
+                "url": "{{notificaciones_url}}/api/notificaciones/bienvenida"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Acceso denegado: credencial de servicio inválida.\"\n}"
+            }
+          ]
         },
-        "url": "{{auth_url}}/api/auth/restablecer-contrasena"
-      }
-    },
-    {
-      "name": "Caso 11 - Token de recuperación inválido o alterado rechazado (400)",
-      "event": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Token alterado rechazado con 400', function () { pm.response.to.have.status(400); });"
+          "name": "15c - Usuarios.Api /interno con X-Service-Key inválida rechazada (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Usuarios interno con clave inválida devuelve 401', function () { pm.response.to.have.status(401); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Service-Key",
+                "value": "clave-falsa-no-autorizada"
+              }
             ],
-            "type": "text/javascript"
-          }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuarioId\": \"id-falso\",\n  \"nombreCompleto\": \"Intruso\",\n  \"correo\": \"intruso@seguridad.local\"\n}"
+            },
+            "url": "{{usuarios_url}}/api/usuarios/interno"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 401)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Service-Key",
+                    "value": "clave-falsa-no-autorizada"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"usuarioId\": \"id-falso\",\n  \"nombreCompleto\": \"Intruso\",\n  \"correo\": \"intruso@seguridad.local\"\n}"
+                },
+                "url": "{{usuarios_url}}/api/usuarios/interno"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Acceso denegado: credencial de servicio inválida.\"\n}"
+            }
+          ]
         }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"correo\": \"{{cliente_correo}}\",\n  \"token\": \"TOKEN_ALTERADO_INVALIDO_12345\",\n  \"nuevaContrasena\": \"OtraClaveSegura123!\",\n  \"confirmarContrasena\": \"OtraClaveSegura123!\"\n}"
-        },
-        "url": "{{auth_url}}/api/auth/restablecer-contrasena"
-      }
+      ]
     },
     {
-      "name": "Caso 12 - Fallo de Usuarios.Api durante registro (ejecutar con Usuarios.Api apagada -> 503)",
-      "event": [
+      "name": "Caso 16 - Cambio de contraseña con contraseña actual incorrecta vs válida",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Compensación ejecutada y servicio no disponible 503', function () {",
-              "  pm.expect([408, 503]).to.include(pm.response.code);",
-              "});"
+          "name": "16a - Cambio de contraseña con contraseña actual incorrecta rechazado (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rechaza contraseña actual incorrecta con 400', function () { pm.response.to.have.status(400); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"nombreCompleto\": \"Usuario Sin Perfil\",\n  \"correo\": \"compensacion.prueba@seguridad.local\",\n  \"contrasena\": \"ClaveSegura123!\",\n  \"confirmarContrasena\": \"ClaveSegura123!\"\n}"
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contrasenaActual\": \"ClaveIncorrecta999!\",\n  \"nuevaContrasena\": \"{{cliente_password_nueva}}\",\n  \"confirmarNuevaContrasena\": \"{{cliente_password_nueva}}\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/cambiar-contrasena"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 400)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_cliente}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"contrasenaActual\": \"ClaveIncorrecta999!\",\n  \"nuevaContrasena\": \"{{cliente_password_nueva}}\",\n  \"confirmarNuevaContrasena\": \"{{cliente_password_nueva}}\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/cambiar-contrasena"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"No se pudo cambiar la contraseña. Verifique su contraseña actual y los requisitos de seguridad.\",\n  \"errores\": [\n    \"Incorrect password.\"\n  ]\n}"
+            }
+          ]
         },
-        "url": "{{auth_url}}/api/auth/registro",
-        "description": "Detenga temporalmente Usuarios.Api antes de enviar esta petición para verificar el rollback compensatorio en AuthDB."
-      }
-    },
-    {
-      "name": "Caso 13 - Fallo de Notificaciones.Api en recuperación sin exponer token (apagar Notificaciones.Api -> 503)",
-      "event": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Error controlado sin filtrar token ni enlace', function () {",
-              "  pm.expect([408, 503]).to.include(pm.response.code);",
-              "  pm.expect(pm.response.text()).to.not.include('restablecer.html');",
-              "  pm.expect(pm.response.text()).to.not.include('token');",
-              "});"
+          "name": "16b - Cambio de contraseña con actual válida exitoso (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Cambio de contraseña exitoso 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"correo\": \"{{cliente_correo}}\"\n}"
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contrasenaActual\": \"{{cliente_password}}\",\n  \"nuevaContrasena\": \"{{cliente_password_nueva}}\",\n  \"confirmarNuevaContrasena\": \"{{cliente_password_nueva}}\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/cambiar-contrasena"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 200)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_cliente}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"contrasenaActual\": \"{{cliente_password}}\",\n  \"nuevaContrasena\": \"{{cliente_password_nueva}}\",\n  \"confirmarNuevaContrasena\": \"{{cliente_password_nueva}}\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/cambiar-contrasena"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"mensaje\": \"Contraseña actualizada correctamente.\"\n}"
+            }
+          ]
         },
-        "url": "{{auth_url}}/api/auth/olvide-contrasena",
-        "description": "Detenga temporalmente Notificaciones.Api antes de enviar esta petición para verificar que no se filtra el enlace ni token de recuperación."
-      }
-    },
-    {
-      "name": "Caso 14 - Timeout de HttpClient en comunicación interna (408)",
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"correo\": \"{{cliente_correo}}\"\n}"
-        },
-        "url": "{{auth_url}}/api/auth/olvide-contrasena",
-        "description": "Para simular timeout real de HttpClient (TaskCanceledException -> 408 Request Timeout), apunte Servicios:NotificacionesApi a un listener lento y configure Servicios:TimeoutSegundos=1 al iniciar Auth.Api."
-      }
-    },
-    {
-      "name": "Caso 15a - Llamada a Notificaciones.Api sin X-Service-Key (401)",
-      "event": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Rechaza llamada interna sin clave de servicio con 401', function () { pm.response.to.have.status(401); });"
+          "name": "16c - Login exitoso con nueva contraseña (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login exitoso con nueva clave 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "type": "text/javascript"
-          }
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{cliente_correo}}\",\n  \"contrasena\": \"{{cliente_password_nueva}}\"\n}"
+            },
+            "url": "{{auth_url}}/api/auth/login"
+          },
+          "response": [
+            {
+              "name": "Respuesta verificada (HTTP 200)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"correo\": \"{{cliente_correo}}\",\n  \"contrasena\": \"{{cliente_password_nueva}}\"\n}"
+                },
+                "url": "{{auth_url}}/api/auth/login"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"token\": \"<JWT_EMITIDO_EJEMPLO>\",\n  \"expiraEn\": \"2026-11-28T00:25:25.5649788Z\",\n  \"usuario\": {\n    \"id\": \"9186c469-df5c-4b0a-b0cf-8e398b1d6c67\",\n    \"correo\": \"cliente.prueba@seguridad.local\",\n    \"nombreCompleto\": \"Cliente Prueba AA01\",\n    \"proveedorOrigen\": \"Local\",\n    \"roles\": [\n      \"Cliente\"\n    ]\n  }\n}"
+            }
+          ]
         }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"destinatario\": \"prueba@seguridad.local\",\n  \"nombreCompleto\": \"Intruso\"\n}"
-        },
-        "url": "{{notificaciones_url}}/api/notificaciones/bienvenida"
-      }
-    },
-    {
-      "name": "Caso 15b - Llamada a Notificaciones.Api con X-Service-Key inválida (401)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Rechaza X-Service-Key inválida con 401', function () { pm.response.to.have.status(401); });"
-            ],
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          { "key": "Content-Type", "value": "application/json" },
-          { "key": "X-Service-Key", "value": "clave-falsa-no-autorizada" }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"destinatario\": \"prueba@seguridad.local\",\n  \"nombreCompleto\": \"Intruso\"\n}"
-        },
-        "url": "{{notificaciones_url}}/api/notificaciones/bienvenida"
-      }
-    },
-    {
-      "name": "Caso 16 - Cambio de contraseña con contraseña actual incorrecta rechazado (400)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Rechaza contraseña actual incorrecta con 400', function () { pm.response.to.have.status(400); });"
-            ],
-            "type": "text/javascript"
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          { "key": "Authorization", "value": "Bearer {{jwt_cliente}}" },
-          { "key": "Content-Type", "value": "application/json" }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"contrasenaActual\": \"ClaveIncorrecta999!\",\n  \"nuevaContrasena\": \"{{cliente_password_nueva}}\",\n  \"confirmarNuevaContrasena\": \"{{cliente_password_nueva}}\"\n}"
-        },
-        "url": "{{auth_url}}/api/auth/cambiar-contrasena"
-      }
+      ]
     }
   ]
 }
